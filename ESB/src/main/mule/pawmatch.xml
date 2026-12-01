@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:wsc="http://www.mulesoft.org/schema/mule/wsc" xmlns:jms="http://www.mulesoft.org/schema/mule/jms"
+	xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http" xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd
+http://www.mulesoft.org/schema/mule/wsc http://www.mulesoft.org/schema/mule/wsc/current/mule-wsc.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP_Listener_config" doc:id="a31d07d8-583a-4d54-ba8a-a28015e50270" >
+		<http:listener-connection host="localhost" port="4000" />
+	</http:listener-config>
+	<http:request-config name="HTTP_Request_configuration" doc:name="HTTP Request configuration" doc:id="ac36d417-900f-487d-a6fc-5a870f557a0b" basePath="/service">
+		<http:request-connection host="localhost" port="8000"/>
+	</http:request-config>
+	<http:request-config name="HTTP_Request_Adoptants" doc:name="HTTP Request configuration" doc:id="227b2001-4ee8-4a76-80a1-02abd7e500dc" basePath="/service">
+		<http:request-connection host="localhost" port="8001"/>
+	</http:request-config>
+	<http:request-config name="HTTP_Request_Ninjas" doc:name="HTTP Request configuration" doc:id="dbbfa024-e6f2-43c6-b32e-02d059dfee6c" basePath="/v1" >
+		<http:request-connection protocol="HTTPS" host="api.api-ninjas.com" port="443" />
+	</http:request-config>
+	<wsc:config name="Web_Service_Consumer_Config" doc:name="Web Service Consumer Config" doc:id="7c420381-b890-44d3-bc0a-971bb6cd0b6f" >
+		<wsc:connection wsdlLocation="http://localhost:8090/CompatibiliteWS/services/CompatibilitePort?wsdl" service="CompatibiliteService" port="CompatibilitePort" address="http://localhost:8090/CompatibiliteWS/services/CompatibilitePort" />
+	</wsc:config>
+	<http:request-config name="HTTP_Request_Veterinaire" doc:name="HTTP Request configuration" basePath="/service">
+	<http:request-connection host="localhost" port="8002"/>
+</http:request-config>
+	<jms:config name="JMS_Config" doc:name="JMS Config" doc:id="aad0535e-6c14-4374-b65c-e11b5f624723" >
+		<jms:active-mq-connection />
+	</jms:config>
+
+	<flow name="ApiFlow" doc:id="e8d496e1-57fd-434a-8076-b0d5a3e4349a">
+		<http:listener doc:name="Listener" doc:id="56d7f79c-aeb9-4e1b-aa41-b6abc6550c35" config-ref="HTTP_Listener_config" path="/especes/{nom}" />
+		<http:request method="GET" doc:name="Request" doc:id="4c643564-1343-4391-8b6a-67665c97b4f7" config-ref="HTTP_Request_Ninjas" path="/animals">
+			<http:headers><![CDATA[#[output application/java
+---
+{
+	"X-Api-Key" : "A4gR1igA43vhlwlFHeO0Fa2Atg7G10sYc5MlN4Bx"
+}]]]></http:headers>
+			<http:query-params><![CDATA[#[output application/java
+---
+{
+	"name" : attributes.uriParams.nom
+}]]]></http:query-params>
+		</http:request>
+		<ee:transform doc:name="Transform Message" doc:id="7e096b9d-8ea6-4745-a262-01e2de37d006" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload map (a) -> {
+	espece: a.name,
+	nom_scientifique: a.taxonomy.scientific_name,
+	diet: a.characteristics.diet,
+	lifespan: a.characteristics.lifespan,
+	weight: a.characteristics.weight,
+	height: a.characteristics.height,
+	color: a.characteristics.color,
+	lifestyle: a.characteristics.lifestyle,
+	group_behavior: a.characteristics.group_behavior,
+	habitat: a.characteristics.habitat
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+	
+</flow>
+
+	<flow name="AnimauxFlow" doc:id="0dedc868-9ee9-44ef-be0e-6c6881b1c12b" >
+		<http:listener doc:name="Listener" doc:id="ad29c10b-16a6-4734-a207-7c67fb5c8431" config-ref="HTTP_Listener_config" path="/animaux" allowedMethods="GET"/>
+		<http:request method="GET" doc:name="Request" doc:id="305bdc86-3df3-481c-bca5-02c9ae08a9ef" config-ref="HTTP_Request_configuration" path="/animaux"/>
+	</flow>
+
+	<flow name="AjoutAnimalFlow" doc:id="5af1685a-5857-476d-a7e0-c10030b2cf03" >
+		<http:listener doc:name="Listener" doc:id="50a256df-0aa2-40e0-88f1-5bf0980ca4da" config-ref="HTTP_Listener_config" path="/animaux" allowedMethods="POST"/>
+		<http:request method="POST" doc:name="Request" doc:id="e64ec804-444a-4b61-9f9d-4391f00d0ee0" config-ref="HTTP_Request_configuration" path="/animaux"/>
+	</flow>
+
+	<flow name="AdoptionFlow" doc:id="e58061bf-58e2-4d69-84a9-3e80be50b347">
+		<http:listener doc:name="Listener" doc:id="3650ba47-c7e0-4600-b08d-9dba1ee49c54" config-ref="HTTP_Listener_config" path="/adoption/{idAnimal}/{idAdoptant}" allowedMethods="POST" />
+		<set-variable value="#[attributes.uriParams.idAnimal]" doc:name="Set Variable" doc:id="6d5f0757-fd50-4a9d-8ab3-1577055fb9ca" variableName="idAnimal" />
+		<set-variable value="#[attributes.uriParams.idAdoptant]" doc:name="Set Variable" doc:id="7481350e-9b97-434b-9a99-9f58fdf58545" variableName="idAdoptant" />
+		<http:request method="GET" doc:name="Request" doc:id="9119a79f-2fc0-4a64-a212-68fa2ba9b2ad" config-ref="HTTP_Request_configuration" path="#['/animaux/' ++ vars.idAnimal]" />
+		<set-variable value="#[payload]" doc:name="Set Variable" doc:id="62cf965b-cf78-4255-8746-3b9d586b007f" variableName="animal" />
+		<http:request method="GET" doc:name="Request" doc:id="a671995f-6ce1-4279-9295-87a8db0d5299" config-ref="HTTP_Request_Adoptants" path="#['/adoptants/' ++ vars.idAdoptant]" />
+		<set-variable value="#[payload]" doc:name="Set Variable" doc:id="0c93c891-5950-40f9-8e2e-b82b63790ac0" variableName="adoptant" />
+		<ee:transform doc:name="Transform Message" doc:id="29f43430-bfba-471f-a23d-cfd6d78f9f9e">
+			<ee:message>
+				<ee:set-payload><![CDATA[%dw 2.0
+output application/xml
+ns ns0 http://service/
+---
+{
+	ns0#verifierCompatibilite: {
+		typeLogement: vars.adoptant.type_logement,
+		aJardin: vars.adoptant.a_jardin,
+		aEnfants: vars.adoptant.a_enfants,
+		aAutresAnimaux: vars.adoptant.a_autres_animaux,
+		niveauActivite: vars.adoptant.niveau_activite,
+		espece: vars.animal.espece,
+		taille: vars.animal.taille,
+		niveauEnergie: vars.animal.niveau_energie,
+		compatibleEnfants: vars.animal.compatible_enfants,
+		compatibleAutresAnimaux: vars.animal.compatible_autres_animaux,
+		besoinJardin: vars.animal.besoin_jardin
+	}
+}]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<wsc:consume doc:name="Consume" doc:id="bdb81ad2-83e1-4f09-8ddb-e49ca0931c41" operation="verifierCompatibilite" config-ref="Web_Service_Consumer_Config"/>
+		<ee:transform doc:name="Transform Message" doc:id="bec7a4bb-a4af-42d5-8417-b6fbd9473584" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload.body.verifierCompatibiliteResponse."return"]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<jms:publish doc:name="Publish" doc:id="5a1efe0c-4ed8-4a19-a9a7-aea37e424f5d" config-ref="JMS_Config" destination="adoptionQueue">
+			<jms:message >
+				<jms:body ><![CDATA[#[output application/json --- { adoptant: vars.adoptant.nom, animal: vars.animal.nom, resultat: payload }]]]></jms:body>
+			</jms:message>
+		</jms:publish>
+	</flow>
+
+	<flow name="traceFlow" doc:id="2b325a6f-0d64-4a74-b190-89c6b6a3e4b8" >
+		<jms:listener doc:name="On New Message" doc:id="ce3a2332-b3a9-4c89-bec2-7f826d189909" config-ref="JMS_Config" destination="adoptionQueue" numberOfConsumers="1">
+			<jms:consumer-type >
+				<jms:queue-consumer />
+			</jms:consumer-type>
+		</jms:listener>
+		<logger level="INFO" doc:name="Logger" doc:id="0b80db0f-1b2e-42ce-b55a-ddddfb08fb16" message='#["Trace adoption : " ++ write(payload, "application/json")]'/>
+	</flow>
+		<flow name="AdoptantsFlow" doc:id="af76cb79-1fd2-49a7-9f52-4924b345442b" >
+		<http:listener doc:name="Listener" doc:id="b003c2c8-aedd-4bc7-aac2-5873c6313465" config-ref="HTTP_Listener_config" path="/adoptants" allowedMethods="GET"/>
+		<http:request method="GET" doc:name="Request" doc:id="114368bc-dca1-4cfe-9b17-67e8f122bbb1" config-ref="HTTP_Request_Adoptants" path="/adoptants"/>
+	</flow>
+
+	<flow name="AdoptantFlow" doc:id="f2bc883a-9f44-421e-8051-6c3bfa567f23" >
+		<http:listener doc:name="Listener" doc:id="ac27443b-ef11-448f-b161-ab54ba0c51c0" config-ref="HTTP_Listener_config" path="/adoptants/{idAdoptant}" allowedMethods="GET"/>
+		<http:request method="GET" doc:name="Request" doc:id="f81bd429-5419-4482-8500-4275683de07c" config-ref="HTTP_Request_Adoptants" path="#['/adoptants/' ++ attributes.uriParams.idAdoptant]"/>
+	</flow>
+		<flow name="LoginFlow" doc:id="49cad786-45bc-4b07-aca6-9658726688eb" >
+		<http:listener doc:name="Listener" doc:id="f14acfc1-270a-4f3b-ba9c-3fe19be1f33d" config-ref="HTTP_Listener_config" path="/login" allowedMethods="POST">
+			<http:response statusCode="#[vars.httpStatus default 200]" />
+		</http:listener>
+		<http:request method="POST" doc:name="Request" doc:id="b1213c36-b956-451c-9329-7cfdfafb6b5e" config-ref="HTTP_Request_Adoptants" path="/login"/>
+		<error-handler >
+			<on-error-continue enableNotifications="true" logException="true" doc:name="On Error Continue" doc:id="9c0289f0-c845-4c0c-9f30-f66360cf15c2" type="HTTP:UNAUTHORIZED">
+				<set-variable value="#[401]" doc:name="Set Variable" doc:id="bffa3418-a05b-418e-a002-57b1836240d0" variableName="httpStatus"/>
+				<set-payload value='#[output application/json --- { erreur: "Email ou mot de passe incorrect" }]' doc:name="Set Payload" doc:id="48627e7c-7c07-4e41-8cb9-ec06b4de1868"/>
+			</on-error-continue>
+		</error-handler>
+	</flow>
+	
+	<flow name="ConfirmerAdoptionFlow">
+	<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/animaux/{idAnimal}/adopter/{idAdoptant}" allowedMethods="PUT">
+		<http:response statusCode="#[vars.httpStatus default 200]" />
+	</http:listener>
+	<set-variable value="#[attributes.uriParams.idAnimal]" doc:name="idAnimal" variableName="idAnimal" />
+	<set-variable value="#[attributes.uriParams.idAdoptant]" doc:name="idAdoptant" variableName="idAdoptant" />
+	<http:request method="PUT" doc:name="Request" config-ref="HTTP_Request_configuration" path="#['/animaux/' ++ vars.idAnimal ++ '/adopter/' ++ vars.idAdoptant]" />
+	<set-variable value="#[payload]" doc:name="animal" variableName="animal" />
+	<jms:publish doc:name="Publish" config-ref="JMS_Config" destination="adoptionQueue">
+		<jms:message>
+			<jms:body><![CDATA[#[output application/json --- { action: "ADOPTION_CONFIRMEE", animal: vars.animal.nom, idAdoptant: vars.idAdoptant }]]]></jms:body>
+		</jms:message>
+	</jms:publish>
+	<set-payload value="#[vars.animal]" doc:name="Set Payload" />
+	<error-handler>
+		<on-error-continue type="HTTP:NOT_FOUND" doc:name="404">
+			<set-variable value="#[404]" variableName="httpStatus" />
+			<set-payload value='#[output application/json --- { erreur: "Animal introuvable" }]' />
+		</on-error-continue>
+		<on-error-continue type="HTTP:BAD_REQUEST" doc:name="400">
+			<set-variable value="#[400]" variableName="httpStatus" />
+			<set-payload value='#[output application/json --- { erreur: "Animal deja adopte" }]' />
+		</on-error-continue>
+	</error-handler>
+</flow>
+<flow name="MesAnimauxFlow">
+	<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/animaux/adoptant/{idAdoptant}" allowedMethods="GET"/>
+	<http:request method="GET" doc:name="Request" config-ref="HTTP_Request_configuration" path="#['/animaux/adoptant/' ++ attributes.uriParams.idAdoptant]"/>
+</flow>
+<flow name="CarnetSanteFlow">
+	<http:listener doc:name="Listener" config-ref="HTTP_Listener_config" path="/carnet/{idAnimal}" allowedMethods="GET">
+		<http:response statusCode="#[vars.httpStatus default 200]"/>
+	</http:listener>
+
+	<set-variable value="#[attributes.uriParams.idAnimal]" doc:name="Set Variable" variableName="idAnimal"/>
+
+	<http:request method="GET" doc:name="Request" config-ref="HTTP_Request_configuration" path="#['/animaux/' ++ vars.idAnimal]"/>
+
+	<set-variable value="#[payload]" doc:name="Set Variable" variableName="animal"/>
+
+	<http:request method="GET" doc:name="Request" config-ref="HTTP_Request_Veterinaire" path="#['/carnet/' ++ vars.idAnimal]"/>
+		<ee:transform doc:name="Transform Message" doc:id="d6fc340a-7672-4ead-b442-0ac282364aab" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload ++ { nom_animal: vars.animal.nom, espece: vars.animal.espece }]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+
+</flow>
+
+</mule>

@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions name="CompatibiliteService" targetNamespace="http://service/" xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/" xmlns:tns="http://service/" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/">
+  <wsdl:types>
+    <schema xmlns="http://www.w3.org/2001/XMLSchema">
+  <import namespace="http://service/" schemaLocation="compatibilite_schema1.xsd"/>
+</schema>
+  </wsdl:types>
+  <wsdl:message name="verifierCompatibilite">
+    <wsdl:part name="parameters" element="tns:verifierCompatibilite">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:message name="verifierCompatibiliteResponse">
+    <wsdl:part name="parameters" element="tns:verifierCompatibiliteResponse">
+    </wsdl:part>
+  </wsdl:message>
+  <wsdl:portType name="Compatibilite">
+    <wsdl:operation name="verifierCompatibilite">
+      <wsdl:input name="verifierCompatibilite" message="tns:verifierCompatibilite">
+    </wsdl:input>
+      <wsdl:output name="verifierCompatibiliteResponse" message="tns:verifierCompatibiliteResponse">
+    </wsdl:output>
+    </wsdl:operation>
+  </wsdl:portType>
+  <wsdl:binding name="CompatibiliteServiceSoapBinding" type="tns:Compatibilite">
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="verifierCompatibilite">
+      <soap:operation soapAction="" style="document"/>
+      <wsdl:input name="verifierCompatibilite">
+        <soap:body use="literal"/>
+      </wsdl:input>
+      <wsdl:output name="verifierCompatibiliteResponse">
+        <soap:body use="literal"/>
+      </wsdl:output>
+    </wsdl:operation>
+  </wsdl:binding>
+  <wsdl:service name="CompatibiliteService">
+    <wsdl:port name="CompatibilitePort" binding="tns:CompatibiliteServiceSoapBinding">
+      <soap:address location="http://localhost:8090/CompatibiliteWS/services/CompatibilitePort"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

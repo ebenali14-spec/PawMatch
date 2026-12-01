@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?><xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:tns="http://service/" targetNamespace="http://service/" version="1.0">
+<xs:element name="verifierCompatibilite" type="tns:verifierCompatibilite"/>
+<xs:element name="verifierCompatibiliteResponse" type="tns:verifierCompatibiliteResponse"/>
+<xs:complexType name="verifierCompatibilite">
+    <xs:sequence>
+      <xs:element minOccurs="0" name="typeLogement" type="xs:string"/>
+      <xs:element name="aJardin" type="xs:boolean"/>
+      <xs:element name="aEnfants" type="xs:boolean"/>
+      <xs:element name="aAutresAnimaux" type="xs:boolean"/>
+      <xs:element minOccurs="0" name="niveauActivite" type="xs:string"/>
+      <xs:element minOccurs="0" name="tailleSouhaitee" type="xs:string"/>
+      <xs:element minOccurs="0" name="especeSouhaitee" type="xs:string"/>
+      <xs:element minOccurs="0" name="espece" type="xs:string"/>
+      <xs:element minOccurs="0" name="taille" type="xs:string"/>
+      <xs:element minOccurs="0" name="niveauEnergie" type="xs:string"/>
+      <xs:element name="compatibleEnfants" type="xs:boolean"/>
+      <xs:element name="compatibleAutresAnimaux" type="xs:boolean"/>
+      <xs:element name="besoinJardin" type="xs:boolean"/>
+    </xs:sequence>
+  </xs:complexType>
+<xs:complexType name="verifierCompatibiliteResponse">
+    <xs:sequence>
+      <xs:element minOccurs="0" name="return" type="tns:resultatCompatibilite"/>
+    </xs:sequence>
+  </xs:complexType>
+<xs:complexType name="resultatCompatibilite">
+    <xs:sequence>
+      <xs:element minOccurs="0" name="decision" type="xs:string"/>
+      <xs:element minOccurs="0" name="message" type="xs:string"/>
+      <xs:element name="score" type="xs:int"/>
+    </xs:sequence>
+  </xs:complexType>
+</xs:schema>

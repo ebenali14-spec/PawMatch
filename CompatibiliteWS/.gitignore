@@ -1,0 +1,23 @@
+# Build
+target/
+build/
+bin/
+out/
+*.class
+*.jar
+*.war
+*.ear
+
+# IDE
+.idea/
+*.iml
+.classpath
+.project
+.settings/
+.metadata
+
+# Misc
+*.log
+*.tmp
+*.bak
+.DS_Store
